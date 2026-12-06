@@ -1,0 +1,23 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-06
+
+First public release, a C# rewrite of the former PowerShell script.
+
+### Added
+- Tray icon with five full-height columns: session time, session usage, separator, week usage, week time.
+- Green → red usage gauges and light-blue time bars that fill up until each reset.
+- Hover popup with every limit (session, week, per-model weekly limits, extra usage), countdowns to the second,
+  refreshed every second while open (data every 5 seconds).
+- Icon refreshed every 5 minutes and exactly at every reset.
+- Data from claude.ai through a hidden WebView2 browser (passes claude.ai's bot protection), with a sign-in
+  window, an optional pasted session key, and Claude Code credentials as a fallback.
+- Single self-installing exe: per-user install without administrator rights, start with Windows,
+  "Installed apps" entry, clean uninstall. "Quit" removes the autostart entry.
+- One-line PowerShell install and update, and "Install update" from the tray menu.
+- English and French interface, following the system language by default.
+- Seamless upgrade from the PowerShell versions (settings, session key and sign-in are kept).

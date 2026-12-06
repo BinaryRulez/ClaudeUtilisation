@@ -1,0 +1,15 @@
+<Project>
+  <!-- Single source of truth for the version: bump it here and push to main to publish a release. -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Authors>BinaryRulez</Authors>
+    <Company>BinaryRulez</Company>
+    <Product>ClaudeUtilisation</Product>
+    <Copyright>Copyright © 2026 BinaryRulez</Copyright>
+    <RepositoryUrl>https://github.com/BinaryRulez/ClaudeUtilisation</RepositoryUrl>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Deterministic>true</Deterministic>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+</Project>
