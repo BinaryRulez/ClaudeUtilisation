@@ -34,7 +34,7 @@ time and a countdown to the second, per-model weekly limits, extra usage, the da
 error. While the popup is open it is redrawn every second and the data is refreshed every 5 seconds.
 
 Left click refreshes immediately. Right click opens the menu: refresh, open the claude.ai usage
-page, sign in, paste a session key, language, check for / install updates, quit.
+page, sign in, paste a session key, language, check for / install updates, update the Claude app, quit.
 
 ## Install
 
@@ -62,6 +62,17 @@ from *Settings › Personalization › Taskbar › Other system tray icons*.
 - Or run the PowerShell command above again.
 
 Either way the running copy is closed cleanly and replaced; settings and sign-in are kept.
+
+### Update the Claude desktop app
+
+ClaudeUtilisation also keeps the **Claude desktop app** up to date. Every 6 hours it compares the
+installed version (MSIX, or the legacy per-user install) with the latest build Anthropic publishes
+(`claude.ai/api/desktop/win32/<arch>/msix/latest/redirect`). The popup shows the installed version,
+a notification announces a newer one, and the menu item **Update the Claude app: X › Y** downloads
+it from `downloads.claude.ai` and installs it. Claude is closed during the update and reopened
+afterwards. Because the MSIX registers a Windows service for Cowork, Windows may ask for
+administrator approval. *Check for Claude app updates* checks on demand and installs right away
+after a confirmation.
 
 ### Quit and uninstall
 

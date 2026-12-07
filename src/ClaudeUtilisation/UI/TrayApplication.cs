@@ -22,6 +22,8 @@ namespace ClaudeUtilisation.UI
         /// <summary>Data refresh period while the popup is open (the popup itself is redrawn every second).</summary>
         private static readonly TimeSpan PopupRefresh = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan UpdateCheckPeriod = TimeSpan.FromHours(24);
+        /// <summary>The Claude desktop app checks for updates every 4 hours; we look a bit less often.</summary>
+        private static readonly TimeSpan ClaudeDesktopCheckPeriod = TimeSpan.FromHours(6);
 
         private readonly Settings _settings;
         private readonly UsageService _service;
@@ -46,6 +48,11 @@ namespace ClaudeUtilisation.UI
         private Point _hoverPos;
         private ReleaseInfo _update;
         private bool _updateAnnounced;
+        private ClaudeDesktopInstall _claudeInstalled;
+        private ClaudeDesktopRelease _claudeLatest;
+        private DateTime _claudeLastCheck = DateTime.MinValue;
+        private string _claudeAnnounced;
+        private bool _claudeBusy;
 
         public TrayApplication(Settings settings, string startupNotice)
         {
@@ -70,7 +77,11 @@ namespace ClaudeUtilisation.UI
             _popupTimer.Tick += OnPopupTimer;
             _hoverTimer.Tick += OnHoverTimer;
             _kickTimer.Tick += async (s, e) => { _kickTimer.Stop(); await RefreshAsync(); };
-            _updateTimer.Tick += async (s, e) => await CheckForUpdateAsync(false);
+            _updateTimer.Tick += async (s, e) =>
+            {
+                await CheckForUpdateAsync(false);
+                await CheckClaudeDesktopAsync(false);
+            };
 
             UpdateIcon();
             _tray.Visible = true;
@@ -91,6 +102,7 @@ namespace ClaudeUtilisation.UI
                 if (neverConfigured) await ShowSignInAsync();
                 else await RefreshAsync();
                 await CheckForUpdateAsync(false);
+                await CheckClaudeDesktopAsync(false);
             };
             start.Start();
         }
@@ -196,6 +208,8 @@ namespace ClaudeUtilisation.UI
                 LastSuccess = _lastSuccess,
                 LastError = _lastError,
                 UpdateVersion = Updater.IsNewer(_update) ? _update.Version.ToString(3) : null,
+                ClaudeDesktopVersion = _claudeInstalled?.Kind != ClaudeDesktopKind.None ? _claudeInstalled?.Version?.ToString(3) : null,
+                ClaudeDesktopUpdate = ClaudeDesktop.IsNewer(_claudeInstalled, _claudeLatest) ? _claudeLatest.Version.ToString(3) : null,
             };
             _popup.ShowNearCursor(L.T.PopupTitle, PopupContent.Build(state, DateTimeOffset.Now, L.T));
         }
@@ -266,6 +280,14 @@ namespace ClaudeUtilisation.UI
             var updateItem = new ToolStripMenuItem(updateText, null, async (s, e) => await OnUpdateMenuAsync());
             if (Updater.IsNewer(_update)) updateItem.Font = new Font(updateItem.Font, FontStyle.Bold);
             _menu.Items.Add(updateItem);
+
+            bool claudeNewer = ClaudeDesktop.IsNewer(_claudeInstalled, _claudeLatest);
+            string claudeText = claudeNewer
+                ? string.Format(t.Culture, t.MenuClaudeDesktopUpdateFormat, _claudeInstalled.Version.ToString(3), _claudeLatest.Version.ToString(3))
+                : t.MenuClaudeDesktopCheck;
+            var claudeItem = new ToolStripMenuItem(claudeText, null, async (s, e) => await OnClaudeDesktopMenuAsync()) { Enabled = !_claudeBusy };
+            if (claudeNewer) claudeItem.Font = new Font(claudeItem.Font, FontStyle.Bold);
+            _menu.Items.Add(claudeItem);
             _menu.Items.Add(string.Format(t.Culture, t.MenuAbout, AppInfo.VersionString), null, (s, e) => OpenUrl(AppInfo.RepoUrl));
             _menu.Items.Add(new ToolStripSeparator());
             _menu.Items.Add(t.MenuQuit, null, (s, e) =>
@@ -373,6 +395,101 @@ namespace ClaudeUtilisation.UI
                 Log.Error("Update check failed", ex);
                 if (interactive)
                     _tray.ShowBalloonTip(5000, AppInfo.Name, string.Format(L.T.Culture, L.T.UpdateCheckFailed, ex.Message), ToolTipIcon.Warning);
+            }
+        }
+
+        // ---- Claude desktop app ----------------------------------------------
+
+        private async Task CheckClaudeDesktopAsync(bool interactive)
+        {
+            if (_claudeBusy) return;
+            if (!interactive && DateTime.Now - _claudeLastCheck < ClaudeDesktopCheckPeriod) return;
+            _claudeLastCheck = DateTime.Now;
+            try
+            {
+                _claudeInstalled = await ClaudeDesktop.DetectAsync();
+                if (_claudeInstalled.Kind == ClaudeDesktopKind.None)
+                {
+                    _claudeLatest = null;
+                    if (interactive) _tray.ShowBalloonTip(4000, AppInfo.Name, L.T.ClaudeDesktopNotInstalled, ToolTipIcon.Info);
+                    return;
+                }
+                _claudeLatest = await ClaudeDesktop.GetLatestAsync(_claudeInstalled.Architecture);
+                BuildMenu();
+                var t = L.T;
+                string installed = _claudeInstalled.Version.ToString(3);
+                if (ClaudeDesktop.IsNewer(_claudeInstalled, _claudeLatest))
+                {
+                    string latest = _claudeLatest.Version.ToString(3);
+                    if (interactive)
+                    {
+                        await UpdateClaudeDesktopAsync();
+                    }
+                    else if (_claudeAnnounced != latest)
+                    {
+                        _claudeAnnounced = latest;
+                        _tray.ShowBalloonTip(5000, AppInfo.Name,
+                            string.Format(t.Culture, t.ClaudeDesktopUpdateAvailableFormat, installed, latest), ToolTipIcon.Info);
+                    }
+                }
+                else if (interactive)
+                {
+                    _tray.ShowBalloonTip(3000, AppInfo.Name, string.Format(t.Culture, t.ClaudeDesktopUpToDateFormat, installed), ToolTipIcon.Info);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Claude desktop update check failed", ex);
+                if (interactive)
+                    _tray.ShowBalloonTip(5000, AppInfo.Name, string.Format(L.T.Culture, L.T.ClaudeDesktopCheckFailed, ex.Message), ToolTipIcon.Warning);
+            }
+        }
+
+        private async Task OnClaudeDesktopMenuAsync()
+        {
+            if (_claudeBusy)
+            {
+                _tray.ShowBalloonTip(3000, AppInfo.Name, L.T.ClaudeDesktopBusy, ToolTipIcon.Info);
+                return;
+            }
+            // Always look again first: Claude may have updated itself since the last check.
+            await CheckClaudeDesktopAsync(true);
+        }
+
+        private async Task UpdateClaudeDesktopAsync()
+        {
+            var t = L.T;
+            var installed = _claudeInstalled;
+            var latest = _claudeLatest;
+            _popup.Hide();
+            var answer = MessageBox.Show(
+                string.Format(t.Culture, t.ClaudeDesktopConfirmFormat, installed.Version.ToString(3), latest.Version.ToString(3)),
+                AppInfo.Name, MessageBoxButtons.OKCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+            if (answer != DialogResult.OK) return;
+
+            _claudeBusy = true;
+            BuildMenu();
+            try
+            {
+                _tray.ShowBalloonTip(4000, AppInfo.Name,
+                    string.Format(t.Culture, t.ClaudeDesktopDownloadingFormat, latest.Version.ToString(3)), ToolTipIcon.Info);
+                await ClaudeDesktop.UpdateAsync(installed, latest);
+                _claudeInstalled = await ClaudeDesktop.DetectAsync();
+                if (ClaudeDesktop.IsNewer(_claudeInstalled, latest))
+                    throw new InvalidOperationException("installed version is still " + (_claudeInstalled.Version?.ToString(3) ?? "?"));
+                _tray.ShowBalloonTip(5000, AppInfo.Name,
+                    string.Format(t.Culture, t.ClaudeDesktopUpdatedFormat, latest.Version.ToString(3)), ToolTipIcon.Info);
+                Log.Info("Claude desktop app updated to " + latest.Version.ToString(3));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Claude desktop update failed", ex);
+                _tray.ShowBalloonTip(6000, AppInfo.Name, string.Format(t.Culture, t.ClaudeDesktopUpdateFailed, ex.Message), ToolTipIcon.Error);
+            }
+            finally
+            {
+                _claudeBusy = false;
+                if (!_exiting) BuildMenu();
             }
         }
 

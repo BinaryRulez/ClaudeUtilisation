@@ -23,6 +23,10 @@ namespace ClaudeUtilisation.UI
         public DateTime? LastSuccess;
         public string LastError;
         public string UpdateVersion;
+        /// <summary>Installed Claude desktop app version, null when unknown or not installed.</summary>
+        public string ClaudeDesktopVersion;
+        /// <summary>Newer Claude desktop app version, null when up to date.</summary>
+        public string ClaudeDesktopUpdate;
     }
 
     /// <summary>Builds the popup rows (pure logic, no drawing).</summary>
@@ -101,6 +105,13 @@ namespace ClaudeUtilisation.UI
                 rows.Add(new PopupRow { Kind = PopupRowKind.ErrorText, Title = t.ErrorPrefix + st.LastError });
             if (!string.IsNullOrEmpty(st.UpdateVersion))
                 rows.Add(new PopupRow { Kind = PopupRowKind.Text, Title = string.Format(t.Culture, t.UpdateAvailableFormat, st.UpdateVersion) });
+            if (!string.IsNullOrEmpty(st.ClaudeDesktopVersion))
+            {
+                string text = string.IsNullOrEmpty(st.ClaudeDesktopUpdate)
+                    ? string.Format(t.Culture, t.PopupClaudeDesktopFormat, st.ClaudeDesktopVersion)
+                    : string.Format(t.Culture, t.PopupClaudeDesktopUpdateFormat, st.ClaudeDesktopVersion, st.ClaudeDesktopUpdate);
+                rows.Add(new PopupRow { Kind = PopupRowKind.Text, Title = text });
+            }
             rows.Add(new PopupRow { Kind = PopupRowKind.Text, Title = string.Format(t.Culture, t.FooterFormat, AppInfo.VersionString) });
             return rows;
         }

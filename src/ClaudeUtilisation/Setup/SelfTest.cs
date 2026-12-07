@@ -51,6 +51,20 @@ namespace ClaudeUtilisation.Setup
                 report.AppendLine("FAIL icon rendering: " + ex);
             }
 
+            // Claude desktop app: informational only (network and installed apps vary on CI runners),
+            // but proves the PowerShell detection and Anthropic's "latest" endpoint parse end to end.
+            try
+            {
+                var installed = ClaudeDesktop.DetectAsync().GetAwaiter().GetResult();
+                report.AppendLine("INFO Claude desktop installed: " + installed.Kind + " " + installed.Version + " (" + installed.Architecture + ")");
+                var latest = ClaudeDesktop.GetLatestAsync(installed.Architecture).GetAwaiter().GetResult();
+                report.AppendLine("INFO Claude desktop latest: " + latest.Version + " " + latest.MsixUrl);
+            }
+            catch (Exception ex)
+            {
+                report.AppendLine("WARN Claude desktop check: " + ex.Message);
+            }
+
             report.AppendLine(failures == 0 ? "PASSED" : "FAILED (" + failures + ")");
             File.WriteAllText(Path.Combine(dir, "self-test.txt"), report.ToString());
             return failures == 0 ? 0 : 1;

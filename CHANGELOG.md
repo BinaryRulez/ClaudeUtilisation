@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-07
+
+### Added
+- Claude desktop app updates from the tray menu: the installed version (MSIX or legacy per-user install) is compared
+  with the latest build published by Anthropic, shown in the popup, announced when a newer one is out, and installed
+  in one click. Claude is closed during the update and reopened afterwards; Windows may ask for administrator approval.
+
 ## [1.0.0] - 2026-12-06
 
 First public release, a C# rewrite of the former PowerShell script.

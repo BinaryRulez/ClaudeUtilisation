@@ -47,6 +47,13 @@ namespace ClaudeUtilisation.Core
         public string UpToDateFormat, UpdateCheckFailed, UpdateDownloading, UpdateFailed;
         public string UninstallConfirm, UninstallDone, InstallFailedFormat;
 
+        // Claude desktop app
+        public string MenuClaudeDesktopCheck, MenuClaudeDesktopUpdateFormat; // {0} installed, {1} latest
+        public string PopupClaudeDesktopFormat, PopupClaudeDesktopUpdateFormat;
+        public string ClaudeDesktopNotInstalled, ClaudeDesktopUpToDateFormat, ClaudeDesktopUpdateAvailableFormat,
+            ClaudeDesktopConfirmFormat, ClaudeDesktopDownloadingFormat, ClaudeDesktopUpdatedFormat, ClaudeDesktopUpdateFailed,
+            ClaudeDesktopCheckFailed, ClaudeDesktopElevationCancelled, ClaudeDesktopBusy;
+
         public static readonly Strings En = new Strings
         {
             Language = Language.English,
@@ -119,6 +126,20 @@ namespace ClaudeUtilisation.Core
             UninstallConfirm = "Uninstall ClaudeUtilisation and delete its settings?",
             UninstallDone = "ClaudeUtilisation has been uninstalled.",
             InstallFailedFormat = "Installation failed: {0}",
+            MenuClaudeDesktopCheck = "Check for Claude app updates",
+            MenuClaudeDesktopUpdateFormat = "Update the Claude app: {0} › {1}",
+            PopupClaudeDesktopFormat = "Claude app {0}: up to date",
+            PopupClaudeDesktopUpdateFormat = "Claude app {0}: update {1} available (right click › Update the Claude app)",
+            ClaudeDesktopNotInstalled = "The Claude desktop app is not installed on this PC.",
+            ClaudeDesktopUpToDateFormat = "The Claude app {0} is up to date.",
+            ClaudeDesktopUpdateAvailableFormat = "Claude app update available: {0} › {1}",
+            ClaudeDesktopConfirmFormat = "Update the Claude app from {0} to {1}?\r\n\r\nClaude will be closed during the update (any reply in progress is interrupted) and reopened afterwards. Windows may ask for administrator approval.",
+            ClaudeDesktopDownloadingFormat = "Downloading and installing the Claude app {0}…",
+            ClaudeDesktopUpdatedFormat = "The Claude app was updated to {0}.",
+            ClaudeDesktopUpdateFailed = "Claude app update failed: {0}",
+            ClaudeDesktopCheckFailed = "Could not check for Claude app updates: {0}",
+            ClaudeDesktopElevationCancelled = "administrator approval was declined.",
+            ClaudeDesktopBusy = "A Claude app update is already in progress.",
         };
 
         public static readonly Strings Fr = new Strings
@@ -193,6 +214,20 @@ namespace ClaudeUtilisation.Core
             UninstallConfirm = "Désinstaller ClaudeUtilisation et supprimer ses réglages ?",
             UninstallDone = "ClaudeUtilisation a été désinstallé.",
             InstallFailedFormat = "Échec de l'installation : {0}",
+            MenuClaudeDesktopCheck = "Rechercher une mise à jour de l'appli Claude",
+            MenuClaudeDesktopUpdateFormat = "Mettre à jour l'appli Claude : {0} › {1}",
+            PopupClaudeDesktopFormat = "Appli Claude {0} : à jour",
+            PopupClaudeDesktopUpdateFormat = "Appli Claude {0} : mise à jour {1} disponible (clic droit › Mettre à jour l'appli Claude)",
+            ClaudeDesktopNotInstalled = "L'application de bureau Claude n'est pas installée sur ce PC.",
+            ClaudeDesktopUpToDateFormat = "L'appli Claude {0} est à jour.",
+            ClaudeDesktopUpdateAvailableFormat = "Mise à jour de l'appli Claude disponible : {0} › {1}",
+            ClaudeDesktopConfirmFormat = "Mettre à jour l'appli Claude de la version {0} vers la {1} ?\r\n\r\nClaude sera fermé pendant la mise à jour (une réponse en cours sera interrompue), puis rouvert. Windows peut demander une autorisation administrateur.",
+            ClaudeDesktopDownloadingFormat = "Téléchargement et installation de l'appli Claude {0}…",
+            ClaudeDesktopUpdatedFormat = "L'appli Claude a été mise à jour en {0}.",
+            ClaudeDesktopUpdateFailed = "Échec de la mise à jour de l'appli Claude : {0}",
+            ClaudeDesktopCheckFailed = "Impossible de vérifier les mises à jour de l'appli Claude : {0}",
+            ClaudeDesktopElevationCancelled = "l'autorisation administrateur a été refusée.",
+            ClaudeDesktopBusy = "Une mise à jour de l'appli Claude est déjà en cours.",
         };
     }
 
