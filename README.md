@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/BinaryRulez/ClaudeUtilisation)](https://github.com/BinaryRulez/ClaudeUtilisation/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A small Windows tray utility that shows your **Claude usage limits** at a glance: the current
+A small **Windows tray** and **macOS menu bar** utility that shows your **Claude usage limits** at a glance: the current
 5-hour session and the weekly limit, plus how far you are from each reset.
 
 ![Tray icon in four situations: early session, mid-week, session used up, week used up](docs/icon-states.png)
@@ -36,7 +36,29 @@ error. While the popup is open it is redrawn every second and the data is refres
 Left click refreshes immediately. Right click opens the menu: refresh, open the claude.ai usage
 page, sign in, paste a session key, language, check for / install updates, update the Claude app, quit.
 
-## Install
+## Install on macOS
+
+Requires macOS 13 Ventura or later (Apple Silicon or Intel). No administrator password needed.
+In Terminal:
+
+```bash
+curl -fsSL https://github.com/BinaryRulez/ClaudeUtilisation/releases/latest/download/install-mac.sh | bash
+```
+
+The script installs `ClaudeUtilisation.app` into `~/Applications`, replaces a running copy and starts
+it. The icon appears in the menu bar: hover it for the details, click it for the menu. It starts
+with your session (a login item in `~/Library/LaunchAgents`); *Quit* removes that, *Uninstall
+ClaudeUtilisation…* removes the app, its settings, its Keychain entry and its sign-in. Updates come
+from the menu (*Install update*) or by running the command again.
+
+The Mac app has the same icon, popup, timings, languages and Claude-app updates as the Windows one.
+It reads claude.ai through Safari's engine (WebKit). The session key, if you paste one, is kept in
+the macOS Keychain. The app is ad-hoc signed but not notarized: installed with the command above it
+opens normally; if you download the zip with a browser instead, right-click the app › *Open* the
+first time. The Claude desktop app is updated with Anthropic's signed installer package, so macOS
+asks for your password.
+
+## Install on Windows
 
 Requires Windows 10 or 11 (the .NET Framework 4.8 and the Edge WebView2 runtime they ship with).
 No administrator rights needed.
@@ -106,6 +128,9 @@ menu (*Language*).
 | `%LOCALAPPDATA%\ClaudeUtilisation\config.json` | Settings (language, encrypted session key) |
 | `%LOCALAPPDATA%\ClaudeUtilisation\WebView2Data\` | The sign-in browser profile |
 | `%LOCALAPPDATA%\ClaudeUtilisation\error.log` | Error log |
+| macOS: `~/Applications/ClaudeUtilisation.app` | The app |
+| macOS: `~/Library/Application Support/ClaudeUtilisation/error.log` | Error log |
+| macOS: `~/Library/LaunchAgents/io.github.binaryrulez.ClaudeUtilisation.plist` | Start at login |
 
 ## Build from source
 
@@ -124,12 +149,19 @@ dotnet test tests/ClaudeUtilisation.Tests -c Release
 | `src/ClaudeUtilisation/UI` | Tray application, icon renderer, popup, dialogs |
 | `src/ClaudeUtilisation/Setup` | Self-install, uninstall, autostart, updates, embedded libraries |
 | `tests/` | Unit tests (xUnit) |
+| `macos/Sources/ClaudeUtilisationCore` | macOS: pure logic (Swift), same rules as `Core` |
+| `macos/Sources/ClaudeUtilisation` | macOS: menu bar app (AppKit + WebKit), updates, login item |
+| `macos/Tests` | macOS unit tests (XCTest) |
+
+The Mac app is a Swift package: `cd macos && swift test`, then `macos/build.sh 1.2.0 out` builds the
+universal `.app` and its zip (Xcode command line tools, macOS 13+).
 
 ### Releasing
 
 Bump `<Version>` in `Directory.Build.props`, add a section to `CHANGELOG.md` and push to `main`.
-The workflow builds, tests, runs the exe's `--self-test`, and publishes release `vX.Y.Z` with
-`ClaudeUtilisation.exe`, `install.ps1` and checksums.
+The workflow builds and tests both apps (Windows and macOS runners), runs their `--self-test`, and
+publishes release `vX.Y.Z` with `ClaudeUtilisation.exe`, `install.ps1`, `ClaudeUtilisation-macOS.zip`,
+`install-mac.sh` and checksums.
 
 ### Command line
 

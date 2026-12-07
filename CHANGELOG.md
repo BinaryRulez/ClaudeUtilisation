@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-07
+
+### Added
+- macOS version: a native menu bar app (Swift, AppKit + WebKit, macOS 13+, Apple Silicon and Intel)
+  with the same five-column icon, hover popup, refresh timings, languages, claude.ai sign-in, session
+  key (stored in the Keychain), Claude Code fallback, self-update and Claude desktop app updates.
+- One-line macOS install and update: `curl -fsSL …/install-mac.sh | bash`. Start at login, "Quit"
+  removes it, "Uninstall" removes everything.
+- Releases now ship `ClaudeUtilisation-macOS.zip` and `install-mac.sh` next to the Windows files.
+
 ## [1.1.0] - 2026-12-07
 
 ### Added

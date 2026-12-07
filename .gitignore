@@ -9,3 +9,7 @@ dist/
 .idea/
 TestResults/
 *.binlog
+
+# Swift
+macos/.build/
+dist-mac/

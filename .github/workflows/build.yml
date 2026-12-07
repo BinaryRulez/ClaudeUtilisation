@@ -81,9 +81,47 @@ jobs:
           name: self-test
           path: ${{ runner.temp }}/self-test/
 
+  macos:
+    name: macOS build, test, self-test
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version && sw_vers
+
+      - name: Unit tests
+        working-directory: macos
+        run: swift test
+
+      - name: Build the universal app
+        run: macos/build.sh "${{ needs.build.outputs.version }}" dist-mac
+
+      - name: Self-test the app
+        run: |
+          xattr -cr dist-mac/ClaudeUtilisation.app
+          dist-mac/ClaudeUtilisation.app/Contents/MacOS/ClaudeUtilisation --self-test "$RUNNER_TEMP/self-test-mac"
+          ver=$(defaults read "$PWD/dist-mac/ClaudeUtilisation.app/Contents/Info.plist" CFBundleShortVersionString)
+          test "$ver" = "${{ needs.build.outputs.version }}"
+          ls -l dist-mac
+          mkdir -p dist-mac-upload
+          cp dist-mac/ClaudeUtilisation-macOS.zip install-mac.sh dist-mac-upload/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeUtilisation-macOS-${{ needs.build.outputs.version }}
+          path: dist-mac-upload/
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: self-test-mac
+          path: ${{ runner.temp }}/self-test-mac/
+
   release:
     name: Publish release
-    needs: build
+    needs: [build, macos]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
@@ -95,6 +133,18 @@ jobs:
         with:
           name: ClaudeUtilisation-${{ needs.build.outputs.version }}
           path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClaudeUtilisation-macOS-${{ needs.build.outputs.version }}
+          path: dist
+
+      - name: Checksums for every asset
+        run: |
+          cd dist
+          rm -f SHA256SUMS.txt
+          sha256sum ClaudeUtilisation.exe install.ps1 ClaudeUtilisation-macOS.zip install-mac.sh > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Create the release if this version is new
         env:
@@ -116,12 +166,18 @@ jobs:
 
           ## Install or update
 
-          Run in PowerShell:
+          **Windows**, in PowerShell:
 
           ```powershell
           irm https://github.com/BinaryRulez/ClaudeUtilisation/releases/latest/download/install.ps1 | iex
           ```
 
           Or download **ClaudeUtilisation.exe** below and double-click it (no administrator rights needed).
+
+          **macOS 13 or later**, in Terminal:
+
+          ```bash
+          curl -fsSL https://github.com/BinaryRulez/ClaudeUtilisation/releases/latest/download/install-mac.sh | bash
+          ```
           NOTES
           gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "ClaudeUtilisation $VERSION" --notes-file notes.md
