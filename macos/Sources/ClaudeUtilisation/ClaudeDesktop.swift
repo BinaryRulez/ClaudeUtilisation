@@ -87,7 +87,7 @@ enum ClaudeDesktop {
         let shell = "/usr/sbin/installer -pkg \(Updater.quote(pkg.path)) -target /"
         let apple = "do shell script \"\(shell.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))\" with administrator privileges"
         do {
-            try await Task.detached { try Updater.run("/usr/bin/osascript", ["-e", apple]) }.value
+            _ = try await Task.detached { try Updater.run("/usr/bin/osascript", ["-e", apple]) }.value
         } catch {
             if wasRunning { await reopen(installed) }
             throw error
