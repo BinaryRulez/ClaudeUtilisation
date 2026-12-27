@@ -22,6 +22,7 @@ public struct Strings {
     public let signInWindowTitle, signInBanner: String
     public let keyDialogTitle, keyDialogText, keyDialogSave, keyDialogCancel: String
     public let installedNotice, upToDateFormat, updateCheckFailed, updateDownloading, updateFailed: String
+    public let updateFoundFormat, updateClickToInstall, updateWithdrawnFormat: String
     public let uninstallConfirm, uninstallConfirmButton, cancel: String
 
     // Claude desktop app
@@ -75,7 +76,7 @@ public struct Strings {
         menuLanguage: "Language",
         menuLanguageSystem: "System default",
         menuCheckUpdates: "Check for updates",
-        menuInstallUpdateFormat: "Install update v{0}",
+        menuInstallUpdateFormat: "Install update {0}",
         menuAbout: "ClaudeUtilisation {0} on GitHub",
         menuQuit: "Quit",
         menuUninstall: "Uninstall ClaudeUtilisation…",
@@ -96,6 +97,9 @@ public struct Strings {
         updateCheckFailed: "Could not check for updates: {0}",
         updateDownloading: "Downloading the update…",
         updateFailed: "Update failed: {0}",
+        updateFoundFormat: "ClaudeUtilisation {0} is available",
+        updateClickToInstall: "Click here to install it. For later: ClaudeUtilisation menu.",
+        updateWithdrawnFormat: "Update {0} no longer exists.",
         uninstallConfirm: "Uninstall ClaudeUtilisation? The app, its settings, its sign-in and its login item are removed.",
         uninstallConfirmButton: "Uninstall",
         cancel: "Cancel",
@@ -105,7 +109,7 @@ public struct Strings {
         popupClaudeDesktopUpdateFormat: "Claude app {0}: update {1} available (menu › Update the Claude app)",
         claudeDesktopNotInstalled: "The Claude desktop app is not installed on this Mac.",
         claudeDesktopUpToDateFormat: "The Claude app {0} is up to date.",
-        claudeDesktopUpdateAvailableFormat: "Claude app update available: {0} › {1}",
+        claudeDesktopUpdateAvailableFormat: "Claude app update available: {0} › {1}. Click here to install it.",
         claudeDesktopConfirmFormat: "Update the Claude app from {0} to {1}?\n\nClaude will be closed during the update (any reply in progress is interrupted) and reopened afterwards. macOS may ask for your password.",
         claudeDesktopConfirmButton: "Update",
         claudeDesktopDownloadingFormat: "Downloading and installing the Claude app {0}…",
@@ -151,7 +155,7 @@ public struct Strings {
         menuLanguage: "Langue",
         menuLanguageSystem: "Langue du système",
         menuCheckUpdates: "Rechercher une mise à jour",
-        menuInstallUpdateFormat: "Installer la mise à jour v{0}",
+        menuInstallUpdateFormat: "Installer la mise à jour {0}",
         menuAbout: "ClaudeUtilisation {0} sur GitHub",
         menuQuit: "Quitter",
         menuUninstall: "Désinstaller ClaudeUtilisation…",
@@ -172,6 +176,9 @@ public struct Strings {
         updateCheckFailed: "Impossible de vérifier les mises à jour : {0}",
         updateDownloading: "Téléchargement de la mise à jour…",
         updateFailed: "Échec de la mise à jour : {0}",
+        updateFoundFormat: "ClaudeUtilisation {0} est disponible",
+        updateClickToInstall: "Cliquez ici pour l'installer. Pour plus tard : menu de ClaudeUtilisation.",
+        updateWithdrawnFormat: "La mise à jour {0} n'existe plus.",
         uninstallConfirm: "Désinstaller ClaudeUtilisation ? L'appli, ses réglages, sa connexion et son ouverture automatique sont supprimés.",
         uninstallConfirmButton: "Désinstaller",
         cancel: "Annuler",
@@ -181,7 +188,7 @@ public struct Strings {
         popupClaudeDesktopUpdateFormat: "Appli Claude {0} : mise à jour {1} disponible (menu › Mettre à jour l'appli Claude)",
         claudeDesktopNotInstalled: "L'application de bureau Claude n'est pas installée sur ce Mac.",
         claudeDesktopUpToDateFormat: "L'appli Claude {0} est à jour.",
-        claudeDesktopUpdateAvailableFormat: "Mise à jour de l'appli Claude disponible : {0} › {1}",
+        claudeDesktopUpdateAvailableFormat: "Mise à jour de l'appli Claude disponible : {0} › {1}. Cliquez ici pour l'installer.",
         claudeDesktopConfirmFormat: "Mettre à jour l'appli Claude de la version {0} vers la {1} ?\n\nClaude sera fermé pendant la mise à jour (une réponse en cours sera interrompue), puis rouvert. macOS peut demander ton mot de passe.",
         claudeDesktopConfirmButton: "Mettre à jour",
         claudeDesktopDownloadingFormat: "Téléchargement et installation de l'appli Claude {0}…",

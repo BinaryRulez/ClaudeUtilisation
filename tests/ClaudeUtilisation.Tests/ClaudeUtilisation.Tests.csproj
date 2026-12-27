@@ -13,6 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
     <ProjectReference Include="..\..\src\ClaudeUtilisation\ClaudeUtilisation.csproj" />
     <Reference Include="System.Security" />
   </ItemGroup>

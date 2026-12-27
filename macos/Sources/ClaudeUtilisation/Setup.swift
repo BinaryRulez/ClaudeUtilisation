@@ -29,16 +29,41 @@ enum Autostart {
 
 /// Notification Center banners (the macOS equivalent of the Windows balloon tips).
 enum Notifier {
+    private static let delegate = ClickDelegate()
+
     static func requestPermission() {
+        UNUserNotificationCenter.current().delegate = delegate
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { _, _ in }
     }
 
-    static func show(_ text: String) {
+    /// - Parameter onClick: what a click on the banner does (nothing by default).
+    @MainActor
+    static func show(_ text: String, title: String = AppInfo.name, onClick: (@MainActor () -> Void)? = nil) {
         Log.info("Notice: " + text)
         let c = UNMutableNotificationContent()
-        c.title = AppInfo.name
+        c.title = title
         c.body = text
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+        let id = UUID().uuidString
+        delegate.action = onClick.map { (id, $0) }
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: c, trigger: nil))
+    }
+
+    private final class ClickDelegate: NSObject, UNUserNotificationCenterDelegate {
+        /// For the last banner only: an older one no longer does anything.
+        @MainActor var action: (id: String, run: @MainActor () -> Void)?
+
+        func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                    withCompletionHandler completionHandler: @escaping () -> Void) {
+            let id = response.notification.request.identifier
+            let clicked = response.actionIdentifier == UNNotificationDefaultActionIdentifier
+            Task { @MainActor in
+                if clicked, let a = self.action, a.id == id {
+                    self.action = nil
+                    a.run()
+                }
+            }
+            completionHandler()
+        }
     }
 }
 
@@ -46,12 +71,16 @@ enum Notifier {
 enum Updater {
     private static let latestApi = URL(string: "https://api.github.com/repos/\(AppInfo.repoOwner)/\(AppInfo.repoName)/releases/latest")!
 
+    /// The release or its file is gone.
+    struct Withdrawn: Error {}
+
     static func latest() async throws -> ReleaseInfo {
         var req = URLRequest(url: latestApi, timeoutInterval: 20)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         req.setValue("\(AppInfo.name)/\(AppInfo.versionString)", forHTTPHeaderField: "User-Agent")
         let (data, resp) = try await URLSession.shared.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 404 { throw Withdrawn() }
         guard code == 200, let o = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let r = ReleaseInfo.parse(o) else { throw AppError("GitHub: HTTP \(code)") }
         return r
@@ -66,7 +95,9 @@ enum Updater {
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("\(AppInfo.name)-update-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         let (tmp, resp) = try await URLSession.shared.download(from: url)
-        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw AppError("Download failed.") }
+        let code = (resp as? HTTPURLResponse)?.statusCode
+        if code == 404 { throw Withdrawn() }
+        guard code == 200 else { throw AppError("Download failed.") }
         let zip = work.appendingPathComponent("app.zip")
         try FileManager.default.moveItem(at: tmp, to: zip)
         try run("/usr/bin/ditto", ["-x", "-k", zip.path, work.path])

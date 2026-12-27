@@ -36,7 +36,7 @@ namespace ClaudeUtilisation.Core
 
         // Menu
         public string MenuRefresh, MenuOpenUsagePage, MenuSignIn, MenuPasteKey, MenuLanguage, MenuLanguageSystem,
-            MenuCheckUpdates, MenuInstallUpdateFormat, MenuQuit, MenuAbout;
+            MenuQuit, MenuAbout;
 
         // Messages
         public string ErrNotSignedIn, ErrCloudflare, ErrTimeout, ErrNoOrganization, ErrWebView2Missing, ErrWebView2Start,
@@ -44,7 +44,6 @@ namespace ClaudeUtilisation.Core
         public string SignInWindowTitle, SignInBanner;
         public string KeyDialogTitle, KeyDialogText, KeyDialogClaudeCode, KeyDialogSave, KeyDialogCancel, KeyDialogOpen;
         public string InstalledBalloonFormat, UpdatedBalloonFormat;
-        public string UpToDateFormat, UpdateCheckFailed, UpdateDownloading, UpdateFailed;
         public string UninstallConfirm, UninstallDone, InstallFailedFormat;
 
         // Claude desktop app
@@ -91,8 +90,6 @@ namespace ClaudeUtilisation.Core
             MenuPasteKey = "Paste a session key…",
             MenuLanguage = "Language",
             MenuLanguageSystem = "System default",
-            MenuCheckUpdates = "Check for updates",
-            MenuInstallUpdateFormat = "Install update v{0}",
             MenuQuit = "Quit",
             MenuAbout = "ClaudeUtilisation {0} on GitHub",
             ErrNotSignedIn = "Not signed in to claude.ai: right click › Sign in to claude.ai…",
@@ -119,10 +116,6 @@ namespace ClaudeUtilisation.Core
             KeyDialogOpen = "Open claude.ai",
             InstalledBalloonFormat = "ClaudeUtilisation {0} is installed. Hover the icon for details.",
             UpdatedBalloonFormat = "ClaudeUtilisation was updated to {0}.",
-            UpToDateFormat = "ClaudeUtilisation {0} is up to date.",
-            UpdateCheckFailed = "Could not check for updates: {0}",
-            UpdateDownloading = "Downloading the update…",
-            UpdateFailed = "Update failed: {0}",
             UninstallConfirm = "Uninstall ClaudeUtilisation and delete its settings?",
             UninstallDone = "ClaudeUtilisation has been uninstalled.",
             InstallFailedFormat = "Installation failed: {0}",
@@ -132,7 +125,7 @@ namespace ClaudeUtilisation.Core
             PopupClaudeDesktopUpdateFormat = "Claude app {0}: update {1} available (right click › Update the Claude app)",
             ClaudeDesktopNotInstalled = "The Claude desktop app is not installed on this PC.",
             ClaudeDesktopUpToDateFormat = "The Claude app {0} is up to date.",
-            ClaudeDesktopUpdateAvailableFormat = "Claude app update available: {0} › {1}",
+            ClaudeDesktopUpdateAvailableFormat = "Claude app update available: {0} › {1}. Click here to install it.",
             ClaudeDesktopConfirmFormat = "Update the Claude app from {0} to {1}?\r\n\r\nClaude will be closed during the update (any reply in progress is interrupted) and reopened afterwards. Windows may ask for administrator approval.",
             ClaudeDesktopDownloadingFormat = "Downloading and installing the Claude app {0}…",
             ClaudeDesktopUpdatedFormat = "The Claude app was updated to {0}.",
@@ -179,8 +172,6 @@ namespace ClaudeUtilisation.Core
             MenuPasteKey = "Coller une clé de session…",
             MenuLanguage = "Langue",
             MenuLanguageSystem = "Langue du système",
-            MenuCheckUpdates = "Rechercher une mise à jour",
-            MenuInstallUpdateFormat = "Installer la mise à jour v{0}",
             MenuQuit = "Quitter",
             MenuAbout = "ClaudeUtilisation {0} sur GitHub",
             ErrNotSignedIn = "Non connecté à claude.ai : clic droit › Se connecter à claude.ai…",
@@ -207,10 +198,6 @@ namespace ClaudeUtilisation.Core
             KeyDialogOpen = "Ouvrir claude.ai",
             InstalledBalloonFormat = "ClaudeUtilisation {0} est installé. Survole l'icône pour le détail.",
             UpdatedBalloonFormat = "ClaudeUtilisation a été mis à jour en {0}.",
-            UpToDateFormat = "ClaudeUtilisation {0} est à jour.",
-            UpdateCheckFailed = "Impossible de vérifier les mises à jour : {0}",
-            UpdateDownloading = "Téléchargement de la mise à jour…",
-            UpdateFailed = "Échec de la mise à jour : {0}",
             UninstallConfirm = "Désinstaller ClaudeUtilisation et supprimer ses réglages ?",
             UninstallDone = "ClaudeUtilisation a été désinstallé.",
             InstallFailedFormat = "Échec de l'installation : {0}",
@@ -220,7 +207,7 @@ namespace ClaudeUtilisation.Core
             PopupClaudeDesktopUpdateFormat = "Appli Claude {0} : mise à jour {1} disponible (clic droit › Mettre à jour l'appli Claude)",
             ClaudeDesktopNotInstalled = "L'application de bureau Claude n'est pas installée sur ce PC.",
             ClaudeDesktopUpToDateFormat = "L'appli Claude {0} est à jour.",
-            ClaudeDesktopUpdateAvailableFormat = "Mise à jour de l'appli Claude disponible : {0} › {1}",
+            ClaudeDesktopUpdateAvailableFormat = "Mise à jour de l'appli Claude disponible : {0} › {1}. Cliquez ici pour l'installer.",
             ClaudeDesktopConfirmFormat = "Mettre à jour l'appli Claude de la version {0} vers la {1} ?\r\n\r\nClaude sera fermé pendant la mise à jour (une réponse en cours sera interrompue), puis rouvert. Windows peut demander une autorisation administrateur.",
             ClaudeDesktopDownloadingFormat = "Téléchargement et installation de l'appli Claude {0}…",
             ClaudeDesktopUpdatedFormat = "L'appli Claude a été mise à jour en {0}.",
