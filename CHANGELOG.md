@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - 2026-12-27
+
+### Changed
+- Updates work the same way as in the other BinaryRulez apps. When one is found, click the notification to install it.
+- Too late to click? *Install update x.y.z* stays in the right-click menu, next to *Check for updates*.
+- If the update has been withdrawn in the meantime, a message says so and the menu entry goes away.
+- The notification about a new Claude desktop app can be clicked too.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

@@ -29,7 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastError: String?
     private var busy = false
     private var update: ReleaseInfo?
-    private var updateAnnounced = false
+    private var updateAnnounced: AppVersion?
+    private var installing = false
     private var claudeInstalled: ClaudeDesktopInstall?
     private var claudeLatest: ClaudeDesktopRelease?
     private var claudeLastCheck = Date.distantPast
@@ -181,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         st.weeklyReset = weeklyReset(Date())
         st.lastSuccess = lastSuccess
         st.lastError = lastError
-        st.updateVersion = Updater.isNewer(update) ? update?.version.description : nil
+        st.updateVersion = update?.version.description
         st.claudeDesktopVersion = claudeInstalled?.version.description
         if let i = claudeInstalled, let l = claudeLatest, l.version > i.version { st.claudeDesktopUpdate = l.version.description }
         let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
@@ -228,11 +229,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(language)
 
         menu.addItem(.separator())
-        if Updater.isNewer(update), let u = update {
-            add(t.format(t.menuInstallUpdateFormat, u.version), bold: true) { [weak self] in Task { await self?.installUpdate() } }
-        } else {
-            add(t.menuCheckUpdates) { [weak self] in Task { await self?.checkForUpdate(interactive: true) } }
+        if let u = update {
+            add(t.format(t.menuInstallUpdateFormat, u.version), bold: true, enabled: !installing) { [weak self] in Task { await self?.installUpdate() } }
         }
+        add(t.menuCheckUpdates, enabled: !installing) { [weak self] in Task { await self?.checkForUpdate(interactive: true) } }
         if let i = claudeInstalled, let l = claudeLatest, l.version > i.version {
             add(t.format(t.menuClaudeDesktopUpdateFormat, i.version, l.version), bold: true, enabled: !claudeBusy) { [weak self] in
                 Task { await self?.checkClaudeDesktop(interactive: true) }
@@ -292,38 +292,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Updates
 
+    /// From the menu, or a click on the banner.
     @MainActor
     private func installUpdate() async {
-        guard let u = update else { return }
+        guard let offered = update, !installing else { return }
+        installing = true
+        buildMenu()
         do {
             Notifier.show(t.updateDownloading)
-            try await Updater.install(u)
+            // Looked up again: it may have been withdrawn, or replaced by a newer one.
+            let latest = try await Updater.latest()
+            guard Updater.isNewer(latest) else { throw Updater.Withdrawn() }
+            update = latest
+            try await Updater.install(latest)
+        } catch is Updater.Withdrawn {
+            withdrawn(offered)
         } catch {
             Log.error("Update failed", error)
             Notifier.show(t.format(t.updateFailed, error.localizedDescription))
         }
+        installing = false
+        buildMenu()
+    }
+
+    @MainActor
+    private func withdrawn(_ release: ReleaseInfo) {
+        update = nil
+        Notifier.show(t.format(t.updateWithdrawnFormat, release.version))
     }
 
     @MainActor
     private func checkForUpdate(interactive: Bool) async {
+        if installing { return }
         if !interactive, let last = settings.lastUpdateCheck, Date().timeIntervalSince(last) < updateCheckPeriod { return }
+        let before = update
         do {
             let latest = try await Updater.latest()
-            settings.lastUpdateCheck = Date()
             if Updater.isNewer(latest) {
+                // Waiting: looked up again at the next start, so that it comes back to the menu.
                 update = latest
-                buildMenu()
-                if interactive || !updateAnnounced {
-                    updateAnnounced = true
-                    Notifier.show(t.format(t.updateAvailableFormat, latest.version))
+                if interactive || updateAnnounced != latest.version {
+                    updateAnnounced = latest.version
+                    Notifier.show(t.updateClickToInstall, title: t.format(t.updateFoundFormat, latest.version)) { [weak self] in
+                        Task { await self?.installUpdate() }
+                    }
                 }
-            } else if interactive {
-                Notifier.show(t.format(t.upToDateFormat, AppInfo.versionString))
+            } else {
+                settings.lastUpdateCheck = Date()
+                update = nil
+                if interactive {
+                    if let b = before { withdrawn(b) } else { Notifier.show(t.format(t.upToDateFormat, AppInfo.versionString)) }
+                }
             }
         } catch {
             Log.error("Update check failed", error)
-            if interactive { Notifier.show(t.format(t.updateCheckFailed, error.localizedDescription)) }
+            if let b = before, error is Updater.Withdrawn {
+                update = nil
+                if interactive { withdrawn(b) }
+            } else if interactive {
+                Notifier.show(t.format(t.updateCheckFailed, error is Updater.Withdrawn ? "HTTP 404" : error.localizedDescription))
+            }
         }
+        buildMenu()
     }
 
     // MARK: Claude desktop app
@@ -350,7 +380,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                     await updateClaudeDesktop(installed, latest)
                 } else if claudeAnnounced != latest.version.description {
                     claudeAnnounced = latest.version.description
-                    Notifier.show(t.format(t.claudeDesktopUpdateAvailableFormat, installed.version, latest.version))
+                    Notifier.show(t.format(t.claudeDesktopUpdateAvailableFormat, installed.version, latest.version)) { [weak self] in
+                        Task { await self?.checkClaudeDesktop(interactive: true) }
+                    }
                 }
             } else if interactive {
                 Notifier.show(t.format(t.claudeDesktopUpToDateFormat, installed.version))

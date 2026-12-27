@@ -79,7 +79,7 @@ from *Settings › Personalization › Taskbar › Other system tray icons*.
 
 ### Update
 
-- From the tray menu: **Install update vX.Y.Z** appears when a new release is out (checked daily, or
+- From the tray menu: click the notification, or **Install update X.Y.Z**, which appears when a new release is out (checked daily, or
   on demand with *Check for updates*).
 - Or run the PowerShell command above again.
 
