@@ -1,41 +1,54 @@
 name: Build
 
+# Pull request: a quick build and test. What passes is kept.
+# Merge: when Directory.Build.props holds a version that has no release yet, what the pull request has built and tested is published as it is (.github/plan.sh).
+# GitHub can take a quarter of an hour to lend a Mac. Windows does not wait for it: the release then starts with the Mac app
+# of the previous one, which the new one replaces as soon as it is built and tested.
+
 on:
   push:
     branches: [main]
-    tags-ignore: ['**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', LICENSE]
   workflow_dispatch:
-
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: false
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      publish: ${{ steps.plan.outputs.publish }}
+      run: ${{ steps.plan.outputs.run }}
+      todo: ${{ steps.plan.outputs.todo }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/plan.sh Directory.Build.props release-windows release-mac
+
   build:
     name: Build, test, self-test
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'release-windows')
     runs-on: windows-latest
-    outputs:
-      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-
-      - name: Read version
-        id: version
-        shell: pwsh
-        run: |
-          [xml]$props = Get-Content Directory.Build.props
-          $v = ($props.Project.PropertyGroup | ForEach-Object { $_.Version } | Where-Object { $_ } | Select-Object -First 1).Trim()
-          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid version '$v' in Directory.Build.props" }
-          "version=$v" >> $env:GITHUB_OUTPUT
-          Write-Host "Version $v"
 
       - name: Restore
         run: dotnet restore ClaudeUtilisation.sln
@@ -72,7 +85,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ClaudeUtilisation-${{ steps.version.outputs.version }}
+          name: release-windows
           path: dist/
           if-no-files-found: error
 
@@ -83,7 +96,8 @@ jobs:
 
   macos:
     name: macOS build, test, self-test
-    needs: build
+    needs: plan
+    if: contains(needs.plan.outputs.todo, 'release-mac')
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,22 +110,20 @@ jobs:
         run: swift test
 
       - name: Build the universal app
-        run: macos/build.sh "${{ needs.build.outputs.version }}" dist-mac
+        run: macos/build.sh "${{ needs.plan.outputs.version }}" dist-mac
 
       - name: Self-test the app
         run: |
           xattr -cr dist-mac/ClaudeUtilisation.app
           dist-mac/ClaudeUtilisation.app/Contents/MacOS/ClaudeUtilisation --self-test "$RUNNER_TEMP/self-test-mac"
           ver=$(defaults read "$PWD/dist-mac/ClaudeUtilisation.app/Contents/Info.plist" CFBundleShortVersionString)
-          test "$ver" = "${{ needs.build.outputs.version }}"
+          test "$ver" = "${{ needs.plan.outputs.version }}"
           ls -l dist-mac
-          mkdir -p dist-mac-upload
-          cp dist-mac/ClaudeUtilisation-macOS.zip install-mac.sh dist-mac-upload/
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ClaudeUtilisation-macOS-${{ needs.build.outputs.version }}
-          path: dist-mac-upload/
+          name: release-mac
+          path: dist-mac/ClaudeUtilisation-macOS.zip
           if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
@@ -121,26 +133,37 @@ jobs:
 
   release:
     name: Publish release
-    needs: [build, macos]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [plan, build]
+    # The build is skipped when the pull request has done it.
+    if: "!cancelled() && !failure() && needs.plan.outputs.publish == 'true'"
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          name: ClaudeUtilisation-${{ needs.build.outputs.version }}
+          name: release-windows
           path: dist
+          run-id: ${{ contains(needs.plan.outputs.todo, 'release-windows') && github.run_id || needs.plan.outputs.run }}
+          github-token: ${{ github.token }}
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: ClaudeUtilisation-macOS-${{ needs.build.outputs.version }}
-          path: dist
+      - name: Mac app
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ needs.plan.outputs.run }}
+        run: |
+          if ${{ contains(needs.plan.outputs.todo, 'release-mac') }}; then
+            gh release download --pattern ClaudeUtilisation-macOS.zip --dir dist # the previous one, for a few minutes
+          else
+            gh run download "$RUN" --name release-mac --dir dist
+          fi
 
       - name: Checksums for every asset
         run: |
+          cp install-mac.sh dist/
           cd dist
           rm -f SHA256SUMS.txt
           sha256sum ClaudeUtilisation.exe install.ps1 ClaudeUtilisation-macOS.zip install-mac.sh > SHA256SUMS.txt
@@ -149,7 +172,7 @@ jobs:
       - name: Create the release if this version is new
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -181,3 +204,27 @@ jobs:
           ```
           NOTES
           gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "ClaudeUtilisation $VERSION" --notes-file notes.md
+
+  release-mac:
+    name: Add the Mac app
+    needs: [plan, macos, release]
+    if: "!cancelled() && needs.macos.result == 'success' && needs.release.result == 'success'"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.plan.outputs.version }}
+      ZIP: ClaudeUtilisation-macOS.zip
+    steps:
+      - name: Replace the previous one
+        run: |
+          gh run download "$GITHUB_RUN_ID" --name release-mac --dir dist
+          gh release download "$TAG" --pattern SHA256SUMS.txt --dir dist
+          cd dist
+          sed -i "/ $ZIP\$/d" SHA256SUMS.txt
+          sha256sum "$ZIP" >> SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$TAG" "$ZIP" SHA256SUMS.txt --clobber
